@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: campus-chaos
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz

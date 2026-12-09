@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CAMPUS CHAOS — Multiplayer Arena</title>
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
+:root{--bg:#070b13;--panel:rgba(13,21,34,.88);--line:rgba(156,190,224,.18);--cyan:#31d7ff;--orange:#ff784d;--white:#eef5ff;--muted:#8fa2ba}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:Manrope,Arial;overflow:hidden}#scene{position:fixed;inset:0;z-index:0}canvas{display:block}
+.overlay{position:fixed;inset:0;z-index:2;pointer-events:none}.topbar{position:absolute;top:22px;left:28px;right:28px;display:flex;justify-content:space-between;align-items:flex-start}.brand{font:800 30px 'Barlow Condensed';letter-spacing:2px}.brand span{color:var(--cyan)}.eyebrow{font:11px 'DM Mono';letter-spacing:2px;color:var(--muted);margin-top:3px}.status{padding:10px 14px;border:1px solid var(--line);background:#0b1422c9;border-radius:9px;font:11px 'DM Mono';letter-spacing:1px;color:#b8c8dc}
+.panel{pointer-events:auto;position:absolute;background:linear-gradient(145deg,rgba(14,25,42,.94),rgba(8,14,24,.9));border:1px solid var(--line);box-shadow:0 22px 80px #0008;backdrop-filter:blur(18px);border-radius:16px}
+.lobby{width:min(420px,calc(100vw - 32px));left:50%;top:50%;transform:translate(-50%,-45%);padding:26px}.kicker{font:11px 'DM Mono';letter-spacing:2px;color:var(--cyan)}h1{font:900 clamp(42px,6vw,68px)/.88 'Barlow Condensed';margin:10px 0 8px;letter-spacing:1px}h1 em{font-style:normal;color:var(--cyan)}.sub{font-size:13px;line-height:1.6;color:#9fb0c6;margin:12px 0 20px}.qrrow{display:flex;gap:16px;align-items:center;background:#09111d;border:1px solid var(--line);border-radius:12px;padding:14px}.qr{background:#fff;padding:8px;border-radius:6px;width:116px;height:116px;display:grid;place-items:center}.qr img{max-width:100%}.roomcode{font:800 34px 'Barlow Condensed';letter-spacing:4px}.small{font:10px 'DM Mono';color:var(--muted);letter-spacing:1px}.players{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:16px 0}.slot{border:1px solid var(--line);border-radius:9px;padding:10px;background:#ffffff05;display:flex;gap:9px;align-items:center;font-size:12px}.dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 12px currentColor}.btn{border:0;background:linear-gradient(100deg,#2acdf3,#4c91ff);color:#04101a;padding:13px 18px;border-radius:8px;font:800 13px Manrope;letter-spacing:.5px;cursor:pointer;width:100%;box-shadow:0 8px 28px #2acdf344}.btn.secondary{background:#18283c;color:#dce9f8;border:1px solid var(--line);box-shadow:none}.btn:disabled{opacity:.4;cursor:not-allowed}.hud{display:none;position:absolute;top:82px;left:28px;right:28px;justify-content:space-between;align-items:flex-start}.timer{font:800 46px 'Barlow Condensed';letter-spacing:1px}.timer small{font:10px 'DM Mono';display:block;color:var(--muted);letter-spacing:2px}.rankbox{min-width:180px;padding:13px 15px}.rankline{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;color:#d9e7f7}.rankline b{font-family:'DM Mono';color:var(--cyan)}.event{position:absolute;top:28%;width:100%;text-align:center;font:900 clamp(30px,5vw,58px) 'Barlow Condensed';letter-spacing:3px;text-shadow:0 4px 24px #000;opacity:0;transition:opacity .2s}.event.show{opacity:1}.bottomhint{position:absolute;bottom:22px;left:28px;font:10px 'DM Mono';letter-spacing:1px;color:#8fa2ba}.hosttools{position:absolute;bottom:20px;right:28px;display:flex;gap:8px;pointer-events:auto}.hosttools button{width:auto;padding:10px 13px}.phone{display:none;position:fixed;inset:0;z-index:10;background:radial-gradient(circle at 50% 0%,#172e48,#070b13 60%);padding:22px;touch-action:none}.phone .phonehead{display:flex;justify-content:space-between;align-items:center}.phone h2{font:900 38px 'Barlow Condensed';margin:24px 0 3px}.phone p{color:var(--muted);font-size:12px}.field{width:100%;background:#0c1726;border:1px solid #31445c;border-radius:9px;padding:14px;color:white;font:14px Manrope;margin:7px 0 12px}.controller{display:none;height:calc(100% - 110px);position:relative}.stickzone{position:absolute;bottom:24px;left:4px;width:150px;height:150px;border-radius:50%;background:#ffffff0b;border:1px solid #ffffff28;touch-action:none}.stick{position:absolute;width:62px;height:62px;border-radius:50%;left:43px;top:43px;background:linear-gradient(145deg,#3de0ff,#3682ff);box-shadow:0 6px 24px #2bcfff55}.actions{position:absolute;bottom:30px;right:0;display:flex;flex-direction:column;gap:13px;align-items:center}.action{width:82px;height:82px;border-radius:50%;border:1px solid #ffffff44;background:linear-gradient(145deg,#ff9a55,#ec4e50);color:white;font:900 15px 'Barlow Condensed';letter-spacing:1px;box-shadow:0 8px 30px #ef5d4c44;touch-action:none}.action.dash{width:65px;height:65px;background:linear-gradient(145deg,#38dfff,#4775ed)}.phonebadge{font:10px 'DM Mono';color:var(--cyan);letter-spacing:2px}.notice{color:#ffad8b;font-size:12px;min-height:18px}.results{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,calc(100vw - 32px));padding:26px;text-align:center}.results h2{font:900 58px 'Barlow Condensed';margin:8px 0}.results .winner{font-size:15px;color:var(--cyan);margin-bottom:15px}.resultrow{display:flex;justify-content:space-between;padding:9px;border-bottom:1px solid var(--line);font-size:13px}.hidden{display:none!important}
+@media(max-width:650px){.topbar{left:16px;right:16px;top:15px}.brand{font-size:24px}.status{font-size:9px}.lobby{padding:20px}.hud{left:16px;right:16px;top:70px}.rankbox{min-width:145px}.bottomhint{left:16px;bottom:14px}.hosttools{right:16px;bottom:12px}.qrrow{gap:10px}.qr{width:96px;height:96px}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div class="overlay" id="hostUI">
+ <div class="topbar"><div><div class="brand">CAMPUS <span>CHAOS</span></div><div class="eyebrow">MULTIPLAYER OBSTACLE ARENA / BUILD 0.1</div></div><div class="status" id="status">INITIALISING ARENA</div></div>
+ <div class="panel lobby" id="lobby">
+  <div class="kicker">THE ARENA IS OPEN</div><h1>ENTER THE<br><em>CHAOS.</em></h1>
+  <div class="sub">Four players. One arena. 120 seconds to survive the course and claim the top spot.</div>
+  <div class="qrrow"><div class="qr" id="qr"><span style="color:#111;font-size:10px">QR loading</span></div><div><div class="small">SCAN TO JOIN</div><div class="roomcode" id="roomcode">----</div><div class="small">ROOM CODE</div><div class="small" style="margin-top:10px">OPEN ON YOUR PHONE</div></div></div>
+  <div class="players" id="players"><div class="slot"><i class="dot" style="color:#31d7ff;background:#31d7ff"></i> Waiting for players</div></div>
+  <button class="btn" id="start" disabled>WAITING FOR PLAYERS</button>
+  <div class="small" style="text-align:center;margin-top:12px">UP TO 4 PLAYERS · 120 SECOND MATCH</div>
+ </div>
+ <div class="hud" id="hud"><div class="timer"><span id="time">02:00</span><small>TIME REMAINING</small></div><div class="panel rankbox"><div class="small">LIVE STANDINGS</div><div id="rankings"></div></div></div>
+ <div class="event" id="event"></div><div class="bottomhint" id="hint">HOST SCREEN · PLAYERS JOIN USING QR</div>
+ <div class="hosttools"><button class="btn secondary" id="reset">RESET MATCH</button></div>
+ <div class="panel results" id="results"><div class="kicker">MATCH COMPLETE</div><h2>CHAOS<br>CONQUERED.</h2><div class="winner" id="winner">WINNER</div><div id="resultlist"></div><button class="btn" id="again" style="margin-top:18px">RUN IT BACK</button></div>
+</div>
+<div class="phone" id="phone">
+ <div class="phonehead"><div class="brand">CAMPUS <span style="color:var(--cyan)">CHAOS</span></div><div class="phonebadge" id="phoneRoom">ROOM ----</div></div>
+ <div id="joinForm"><h2>JOIN THE ARENA.</h2><p>Choose your player name and enter the match.</p><input class="field" id="name" maxlength="12" placeholder="PLAYER NAME"><input class="field" id="code" maxlength="4" placeholder="4-DIGIT ROOM CODE"><div class="notice" id="joinNotice"></div><button class="btn" id="joinBtn">JOIN GAME</button></div>
+ <div id="waiting" class="hidden"><h2>YOU'RE IN.</h2><p id="welcome">Waiting for host to start the match.</p><button class="btn" id="readyBtn">I'M READY</button><div class="notice" id="waitNotice"></div></div>
+ <div class="controller" id="controller"><div class="phonebadge" style="margin-top:24px">LIVE CONTROLLER · MOVE / JUMP / DASH</div><div class="stickzone" id="stickzone"><div class="stick" id="stick"></div></div><div class="actions"><button class="action" id="jump">JUMP</button><button class="action dash" id="dash">DASH</button></div></div>
+</div>
+<script>
+const socket=io();
+const params=new URLSearchParams(location.search);
+const isController=params.has("join");
+const $=id=>document.getElementById(id);
+let roomId=null, playerId=null, gameState=null, myColor="#31d7ff", joy={x:0,z:0}, jump=false,dash=false,hostUrl="";
+if(isController){
+ $('hostUI').style.display='none';$('phone').style.display='block';
+ const q=params.get("room"); if(q){$('code').value=q;$('phoneRoom').textContent="ROOM "+q;}
+}
+let scene,camera,renderer,clock,arena,players3D={},obstacleMeshes=[],worldGroup;
+function init3D(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x080f1c);scene.fog=new THREE.FogExp2(0x080f1c,.023);
+ camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,160);camera.position.set(0,17,24);camera.lookAt(0,0,-1);
+ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;$('scene').appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0x9dcfff,0x18202d,2.0));
+ const key=new THREE.DirectionalLight(0xffffff,3.0);key.position.set(-8,18,12);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
+ const cyan=new THREE.PointLight(0x24cfff,24,35);cyan.position.set(-8,6,-8);scene.add(cyan);
+ const orange=new THREE.PointLight(0xff714b,20,35);orange.position.set(8,5,-10);scene.add(orange);
+ worldGroup=new THREE.Group();scene.add(worldGroup);
+ const mat=(c,rough=.55,metal=.15)=>new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal});
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(20,.8,30),mat(0x17283a,.8,.35));floor.position.set(0,-.55,-1);floor.receiveShadow=true;worldGroup.add(floor);
+ // modular floor panels and luminous lane strips
+ for(let z=-15;z<14;z+=3){for(let x=-9;x<=9;x+=3){let tile=new THREE.Mesh(new THREE.BoxGeometry(2.85,.08,2.85),mat((Math.abs(x/3+z/3)%2)?0x21384d:0x1a2d40,.62,.25));tile.position.set(x,-.08,z);tile.receiveShadow=true;worldGroup.add(tile);}}
+ for(let x of [-9.6,9.6]){let rail=new THREE.Mesh(new THREE.BoxGeometry(.35,.7,30),mat(0x263d52,.35,.65));rail.position.set(x,.2,-1);worldGroup.add(rail);let strip=new THREE.Mesh(new THREE.BoxGeometry(.07,.08,30),new THREE.MeshBasicMaterial({color:0x31d7ff}));strip.position.set(x,.58,-1);worldGroup.add(strip);}
+ // architecture pylons
+ for(let i=0;i<8;i++){let z=-14+i*4;for(let x of [-12,12]){let p=new THREE.Mesh(new THREE.BoxGeometry(1.1,7,1.1),mat(0x172638,.4,.7));p.position.set(x,3,z);worldGroup.add(p);let bar=new THREE.Mesh(new THREE.BoxGeometry(1.18,.12,1.18),new THREE.MeshBasicMaterial({color:i%2?0x31d7ff:0xff784d}));bar.position.set(x,6.2,z);worldGroup.add(bar);}}
+ // obstacle set: rotating sweep, gap gates, hammer posts
+ const beamMat=mat(0xff744e,.35,.5);
+ const beam=new THREE.Group();let beamBody=new THREE.Mesh(new THREE.BoxGeometry(13,.38,.55),beamMat);beamBody.position.y=1.05;beamBody.castShadow=true;beam.add(beamBody);let hub=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,.55,24),mat(0x91a9bf,.25,.8));hub.position.y=1.0;hub.rotation.x=Math.PI/2;beam.add(hub);beam.position.set(0,0,-2.5);beam.userData.kind="sweeper";worldGroup.add(beam);obstacleMeshes.push(beam);
+ for(let i=0;i<3;i++){let z=-7-i*2.2;let post=new THREE.Mesh(new THREE.CylinderGeometry(.28,.38,3.4,16),mat(0x41556c,.3,.7));post.position.set(i%2?4.8:-4.8,1.5,z);post.castShadow=true;worldGroup.add(post);let hammer=new THREE.Group();let arm=new THREE.Mesh(new THREE.BoxGeometry(4.2,.55,.7),beamMat);arm.position.y=2.5;arm.castShadow=true;let head=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.5,1.2),mat(0x9bb1c8,.25,.75));head.position.set(1.6,2.5,0);head.castShadow=true;hammer.add(arm,head);hammer.position.set(i%2?4.8:-4.8,0,z);hammer.userData.kind="hammer";hammer.userData.phase=i*1.8;worldGroup.add(hammer);obstacleMeshes.push(hammer);}
+ // finish arch
+ for(let x of [-4.5,4.5]){let post=new THREE.Mesh(new THREE.BoxGeometry(.35,5,.35),mat(0x31d7ff,.3,.6));post.position.set(x,2,-13.8);worldGroup.add(post);}
+ let arch=new THREE.Mesh(new THREE.BoxGeometry(9.3,.35,.35),new THREE.MeshStandardMaterial({color:0x31d7ff,emissive:0x087b9b,emissiveIntensity:2}));arch.position.set(0,4.6,-13.8);worldGroup.add(arch);
+ // bonus tokens
+ for(let i=0;i<8;i++){let coin=new THREE.Mesh(new THREE.TorusGeometry(.48,.12,10,24),new THREE.MeshStandardMaterial({color:0xffc35a,metalness:.8,roughness:.2,emissive:0x8c4c08,emissiveIntensity:.5}));coin.position.set(i%2?6:-6,.9,-7-i*.6);coin.rotation.x=Math.PI/2;worldGroup.add(coin);}
+ // floating skyline
+ for(let i=0;i<24;i++){let h=2+Math.random()*8;let b=new THREE.Mesh(new THREE.BoxGeometry(1.5+Math.random()*2,h,1.5),mat(0x101d2c,.9,.2));b.position.set((i%2?1:-1)*(14+Math.random()*8),h/2-1,-16+Math.floor(i/2)*3);scene.add(b);}
+ clock=new THREE.Clock();animate();
+}
+function makePlayer(p){
+ const g=new THREE.Group();const shell=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.75,6,12),new THREE.MeshStandardMaterial({color:p.color,roughness:.28,metalness:.2}));shell.position.y=.8;shell.castShadow=true;g.add(shell);
+ const visor=new THREE.Mesh(new THREE.SphereGeometry(.3,18,12),new THREE.MeshStandardMaterial({color:0x08121d,metalness:.4,roughness:.18}));visor.scale.set(1.2,.58,.45);visor.position.set(0,1.05,-.39);g.add(visor);
+ const glow=new THREE.PointLight(p.color,1.8,3);glow.position.y=1;g.add(glow);
+ g.userData={shell,visor};scene.add(g);return g;
+}
+function animate(){
+ requestAnimationFrame(animate);if(!renderer)return;let t=clock.getElapsedTime();
+ obstacleMeshes.forEach(o=>{if(o.userData.kind==="sweeper")o.rotation.y=Math.sin(t*1.3)*.95;if(o.userData.kind==="hammer")o.rotation.y=Math.sin(t*1.7+o.userData.phase)*.95;});
+ for(const [id,p] of Object.entries(players3D)){if(!p.mesh)continue;let target=p.target||{x:0,z:5};p.mesh.position.x+=(target.x-p.mesh.position.x)*.22;p.mesh.position.z+=(target.z-p.mesh.position.z)*.22;p.mesh.position.y=(target.y||0)+.05+Math.abs(Math.sin(t*8+(id.length)))*.08;p.mesh.rotation.z+=(Math.max(-.35,Math.min(.35,(target.x-p.mesh.position.x)*-.08))-p.mesh.rotation.z)*.12;}
+ renderer.render(scene,camera);
+}
+function renderPlayers(list){
+ const seen=new Set();list.forEach(p=>{seen.add(p.id);if(!players3D[p.id])players3D[p.id]={mesh:makePlayer(p)};players3D[p.id].target={x:p.x,z:p.z};players3D[p.id].mesh.visible=p.alive||gameState?.status==="results";});
+ Object.keys(players3D).forEach(id=>{if(!seen.has(id)){scene.remove(players3D[id].mesh);delete players3D[id];}});
+}
+function renderState(s){
+ gameState=s;renderPlayers(s.players);
+ $('players').innerHTML=s.players.length? s.players.map(p=>`<div class="slot"><i class="dot" style="color:${p.color};background:${p.color}"></i><span>${esc(p.name)} ${p.ready?'✓':''}</span></div>`).join(''):'<div class="slot">Waiting for players…</div>';
+ $('start').disabled=s.players.length===0||s.status!=="lobby";$('start').textContent=s.players.length?'START MATCH ('+s.players.length+'/4)':'WAITING FOR PLAYERS';
+ $('status').textContent=s.status==="playing"?"MATCH LIVE":s.status==="results"?"MATCH COMPLETE":"ROOM "+s.id+" · LOBBY";
+ $('rankings').innerHTML=[...s.players].sort((a,b)=>b.score-a.score).map((p,i)=>`<div class="rankline"><span>${i+1}. ${esc(p.name)}</span><b>${p.score}</b></div>`).join('');
+ if(s.status==="playing"){$('lobby').classList.add('hidden');$('hud').style.display='flex';$('results').style.display='none';$('hint').textContent='MOVE FORWARD · DODGE THE SWEEPERS · REACH THE FINISH';}
+ if(s.status==="lobby"){$('lobby').classList.remove('hidden');$('hud').style.display='none';$('results').style.display='none';}
+ if(s.status==="results"){
+  $('hud').style.display='none';$('results').style.display='block';
+  const sorted=[...s.players].sort((a,b)=>b.score-a.score);$('winner').textContent=sorted[0]?sorted[0].name+" TAKES THE ARENA":"NO WINNER";
+  $('resultlist').innerHTML=sorted.map((p,i)=>`<div class="resultrow"><span>${i+1}. ${esc(p.name)}</span><b>${p.score} PTS</b></div>`).join('');
+ }
+ if(s.event && Date.now()-s.eventAt<1800){$('event').textContent=s.event;$('event').classList.add('show');}else $('event').classList.remove('show');
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+socket.on("state",renderState);
+function createHost(){
+ socket.emit("host:create",res=>{if(!res?.ok)return;$('roomcode').textContent=res.room;roomId=res.room;const joinUrl=location.origin+location.pathname+"?join=1&room="+res.room;$('qr').innerHTML="";if(window.QRCode)new QRCode($('qr'),{text:joinUrl,width:100,height:100,colorDark:"#07111e",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});renderState(res.state);});
+}
+$('start').onclick=()=>socket.emit("host:start",roomId);
+$('reset').onclick=()=>socket.emit("host:reset",roomId);
+$('again').onclick=()=>socket.emit("host:reset",roomId);
+if(!isController){createHost();init3D();}
+else{
+ $('joinBtn').onclick=()=>{const code=$('code').value.trim(),name=$('name').value.trim()||"PLAYER";$('joinNotice').textContent="Connecting…";socket.emit("player:join",{room:code,name},res=>{if(!res?.ok){$('joinNotice').textContent=res?.error||"Could not join room.";return;}playerId=res.playerId;myColor=res.color;$('joinForm').classList.add('hidden');$('waiting').classList.remove('hidden');$('welcome').textContent="You're in, "+name+". Waiting for the host to start.";});};
+ $('readyBtn').onclick=()=>{socket.emit("player:ready");$('waitNotice').textContent="READY — waiting for the match";};
+ socket.on("state",s=>{gameState=s;if(s.status==="playing"){$('waiting').classList.add('hidden');$('controller').style.display='block';}if(s.status==="results"){$('controller').style.display='none';$('waiting').classList.remove('hidden');$('welcome').textContent="Match complete. Check the main screen for results."; $('readyBtn').classList.add('hidden');}});
+ let active=false,startX=0,startY=0;
+ const zone=$('stickzone'),stick=$('stick');
+ function moveStick(e){const r=zone.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy),m=48;if(d>m){dx=dx/d*m;dy=dy/d*m;}stick.style.transform=`translate(${dx}px,${dy}px)`;joy={x:dx/m,z:dy/m};}
+ zone.addEventListener('pointerdown',e=>{active=true;zone.setPointerCapture(e.pointerId);moveStick(e);});
+ zone.addEventListener('pointermove',e=>{if(active)moveStick(e);});
+ function release(){active=false;joy={x:0,z:0};stick.style.transform='translate(0,0)';}
+ zone.addEventListener('pointerup',release);zone.addEventListener('pointercancel',release);
+ function pulse(el,key){el.addEventListener('pointerdown',e=>{e.preventDefault();if(key==="jump")jump=true;else dash=true;});el.addEventListener('pointerup',()=>{if(key==="jump")jump=false;else dash=false;});el.addEventListener('pointercancel',()=>{if(key==="jump")jump=false;else dash=false;});}
+ pulse($('jump'),'jump');pulse($('dash'),'dash');
+ setInterval(()=>{if(playerId)socket.emit("player:input",{...joy,jump,dash});},50);
+}
+function updateTimer(){if(gameState?.status==="playing"&&gameState.endsAt){let left=Math.max(0,Math.ceil((gameState.endsAt-Date.now())/1000));$('time').textContent=String(Math.floor(left/60)).padStart(2,'0')+":"+String(left%60).padStart(2,'0');}}
+setInterval(updateTimer,100);
+addEventListener("resize",()=>{if(camera&&renderer){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
+</script>
+</body></html>
